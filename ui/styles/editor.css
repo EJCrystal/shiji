@@ -75,6 +75,7 @@
 .editor-repeat label { white-space: nowrap; }
 .editor-repeat label:first-child { flex: 1; }
 .editor-repeat input { width: 92px; }
+.editor-repeat input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
 .editor-detected {
   font-size: 13px;
   padding: 10px 12px;

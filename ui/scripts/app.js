@@ -32,7 +32,7 @@ function tick() {
     render();
   }
   if (kind === 0 && !document.hidden) {
-    if (!$('#preview').hidden) preview();
+    if (!dialog && !$('#preview').hidden) preview();
     refreshEditor?.();
   }
   for (const node of document.querySelectorAll('time[data-due]')) {
@@ -91,7 +91,10 @@ function keyboard(e) {
   if (e.key === 'Escape') {
     if (popup.children.length) closePopup();
     else if (dialog) closeDialog();
-    else if (kind === 0 && !$('.search').hidden) search(false);
+    else if (kind === 0 && pendingAI) {
+      cancelSubmission();
+      preview();
+    } else if (kind === 0 && !$('.search').hidden) search(false);
     else if (kind === 2 && tasks[0]) post('dismiss',{id:tasks[0].id});
     return;
   }
@@ -108,7 +111,7 @@ function keyboard(e) {
   }
   if (!e.ctrlKey || kind === 2) return;
   const key = e.key.toLowerCase();
-  if (key === 'n') kind === 0 ? edit({category:draft().category, priority:draft().priority}) : post('add');
+  if (key === 'n') kind === 0 ? edit(draftDefaults()) : post('add');
   else if (key === 'f' && kind === 0) search(true);
   else if (key === 'w') post('close');
   else return;
@@ -116,6 +119,15 @@ function keyboard(e) {
 }
 
 window.receive = message => {
+  if (message.aiConfig) {
+    cancelSubmission();
+    aiConfig = message.aiConfig;
+    aiSettingsResult();
+    if (dialog === 'settings') updateSettings();
+    preview();
+  }
+  if (message.aiConfigError) aiSettingsResult(message.aiConfigError);
+  if (message.aiReply) receiveAI(message.aiReply);
   if (message.error) {
     saving = null;
     if (dialog === 'settings') updateSettings();

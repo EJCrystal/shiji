@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+
+	"shiji/internal/workcalendar"
 )
 
 // These IDs are shared with the GTK bridge and the page's kind constant.
@@ -25,7 +27,7 @@ var pages = [WindowCount]struct {
 }{
 	Main: {
 		styles:  []string{"base", "list", "main", "editor"},
-		scripts: []string{"icons", "tasks", "list", "quick", "editor", "dialogs", "main", "app"},
+		scripts: []string{"icons", "tasks", "list", "quick", "ai", "editor", "dialogs", "main", "app"},
 	},
 	Widget: {
 		styles:  []string{"base", "list", "widget"},
@@ -66,6 +68,9 @@ func HTML(window int) string {
 		css = strings.ReplaceAll(css, "APPICON", "data:image/png;base64,"+base64.StdEncoding.EncodeToString(Icon()))
 	}
 	scripts := join("scripts", ".js", page.scripts)
+	if window == Main {
+		scripts = "const workCalendar = " + workcalendar.JSON() + ";\n" + scripts
+	}
 	return fmt.Sprintf(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1"><title>时记</title><style>%s</style></head>

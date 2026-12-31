@@ -3,6 +3,8 @@ package todo
 import (
 	"errors"
 	"time"
+
+	"shiji/internal/workcalendar"
 )
 
 func sameTime(a, b *int64) bool {
@@ -10,23 +12,36 @@ func sameTime(a, b *int64) bool {
 }
 
 func sameSchedule(a, b Task) bool {
-	return sameTime(a.Due, b.Due) && a.Repeat == b.Repeat &&
+	return sameTime(a.Due, b.Due) && a.Repeat == b.Repeat && a.SkipHolidays == b.SkipHolidays &&
 		(a.Repeat != "interval" || a.IntervalMinutes == b.IntervalMinutes)
 }
 
-// Apply the weekday rule to the first manually scheduled reminder as well.
-// Snoozing an existing Friday reminder into Saturday remains possible.
-func (t *Task) startOnWeekday(loc *time.Location) error {
-	if t.Repeat != "weekdays" {
+func (t Task) skipsDate(date time.Time) bool {
+	if t.Repeat == "weekdays" {
+		return !workcalendar.IsWorkday(date)
+	}
+	return t.SkipHolidays && workcalendar.IsHoliday(date)
+}
+
+func (t Task) dayStep() int {
+	if t.Repeat == "weekly" {
+		return 7
+	}
+	return 1
+}
+
+// Adjust the first occurrence without changing the weekday of a weekly series.
+func (t *Task) alignReminderDate(loc *time.Location) error {
+	if t.Repeat != "weekdays" && !t.SkipHolidays {
 		return nil
 	}
 	due := time.UnixMilli(*t.Due).In(loc)
-	for due.Weekday() == time.Saturday || due.Weekday() == time.Sunday {
-		due = due.AddDate(0, 0, 1)
+	for t.skipsDate(due) {
+		due = due.AddDate(0, 0, t.dayStep())
 	}
 	ms := due.UnixMilli()
 	if !validMillis(ms) {
-		return errors.New("下一个工作日超出提醒时间范围")
+		return errors.New("下次重复时间超出范围")
 	}
 	t.Due = &ms
 	return nil
@@ -52,10 +67,7 @@ func nextOccurrence(t storedTask, now time.Time) (int64, error) {
 			return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400
 		}
 		days := int(day(time.UnixMilli(after).In(loc)) - day(base))
-		step := 1
-		if t.Repeat == "weekly" {
-			step = 7
-		}
+		step := t.dayStep()
 		for n := max(1, days/step) * step; ; n += step {
 			candidate := base.AddDate(0, 0, n)
 			// If a clock jumps from 02:00 to 03:00, 02:30 should fire at
@@ -67,7 +79,7 @@ func nextOccurrence(t storedTask, now time.Time) (int64, error) {
 					candidate = candidate.Add(time.Duration(later-before) * time.Second)
 				}
 			}
-			if t.Repeat == "weekdays" && (candidate.Weekday() == time.Saturday || candidate.Weekday() == time.Sunday) {
+			if t.skipsDate(candidate) {
 				continue
 			}
 			due = candidate.UnixMilli()
@@ -87,7 +99,7 @@ func nextOccurrence(t storedTask, now time.Time) (int64, error) {
 func (t *storedTask) restore() {
 	t.Completed = nil
 	if t.Spawned {
-		t.Repeat, t.Spawned = "none", false
+		t.Repeat, t.Spawned, t.SkipHolidays = "none", false, false
 		t.Scheduled, t.Anchor = t.Due, t.Due
 	}
 }

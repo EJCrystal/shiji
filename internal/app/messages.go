@@ -14,6 +14,10 @@ import (
 )
 
 type message struct {
+	Config struct {
+		aiSettings
+		ClearKey bool
+	}
 	Action   string
 	ID       string
 	Task     todo.Task
@@ -57,10 +61,19 @@ func (u *app) handle(k int, m message) error {
 	switch m.Action {
 	case "ready":
 		u.ready[k] = true
+		if k == ui.Main {
+			u.ai.cancel()
+			u.send(k, map[string]any{"aiConfig": u.ai.public(), "notice": u.ai.loadWarning})
+		}
 		u.broadcast()
 		if k == ui.Main && u.nextAction != "" {
 			u.send(ui.Main, map[string]string{"open": u.nextAction})
 			u.nextAction = ""
+		}
+		return nil
+	case "saveAI", "parseAI", "cancelAI":
+		if k == ui.Main {
+			u.handleAI(m)
 		}
 		return nil
 	case "log":

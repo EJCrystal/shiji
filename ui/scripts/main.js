@@ -40,36 +40,51 @@ function mainShell() {
     </main>
     ${['nw','n','ne','w','e','sw','s','se'].map((edge, i) =>
       `<div class="edge ${edge}" data-edge="${i}"></div>`).join('')}`;
-  $('#entry').oninput = preview;
+  $('#entry').oninput = event => {
+    cancelSubmission();
+    if (event.isComposing) $('#preview').hidden = true;
+    else preview();
+  };
+  $('#entry').oncompositionend = preview;
   $('#query').oninput = () => renderList(true);
   $('#quick').onsubmit = e => {
     e.preventDefault();
-    const t = draft();
-    if (!t.title) {
-      $('#entry').focus();
-      toast('请输入待办内容');
-      return;
-    }
-    save(t, true);
+    submitQuick();
   };
 }
 
+function draftDefaults() {
+  return {category:view.startsWith('cat:') ? view.slice(4) : '个人', priority:view === 'important' ? 2 : 0};
+}
+
 function draft() {
-  const raw = $('#entry').value.trim();
-  const t = delay ? {title: raw, due: Date.now() + delay * 60000, repeat: 'none'} : parseQuick(raw);
-  t.category = view.startsWith('cat:') ? view.slice(4) : '个人';
-  t.priority = view === 'important' ? 2 : 0;
-  return t;
+  const title = $('#entry').value.trim();
+  if (!delay) return previewDraft(title);
+  return {task:{title, due:Date.now() + delay * 60000, repeat:'none'}};
+}
+
+function submitQuick(reply) {
+  if (saving) return;
+  const title = $('#entry').value.trim();
+  if (!delay && !reply && requestAI(title, submitQuick)) return preview();
+  const task = delay ? draft().task : submittedTask(title, reply);
+  if (!task.title) {
+    preview();
+    $('#entry').focus();
+    return toast('请输入待办内容');
+  }
+  save({...draftDefaults(), ...task}, true, undefined, reply?.error);
 }
 
 function preview() {
-  const t = draft();
+  const {task, status} = draft();
   const label = $('#preview');
-  label.hidden = t.due == null;
-  const text = label.hidden ? '' : '提醒时间　' + when(t.due, Date.now(), true) + (repeat(t) ? '　' + repeat(t) : '');
+  const reminder = task?.due == null ? '' : '提醒时间　' + when(task.due, Date.now(), true);
+  const text = [status, reminder, task && repeat(task)].filter(Boolean).join('　');
+  label.hidden = !text;
   if (label.textContent !== text) label.textContent = text;
   $('#quick [data-act="timer"] span').textContent = delay ? delay + ' 分' : '';
-  $('#quick [data-act="timer"]').classList.toggle('selected', t.due != null);
+  $('#quick [data-act="timer"]').classList.toggle('selected', task?.due != null);
 }
 
 function navigation(now) {
@@ -123,7 +138,7 @@ function empty(searching) {
     ${searching ? '<button data-act="clear-query">清除搜索</button>' :
       view === 'completed' ? '<p>勾选待办后，可以在这里查看和恢复。</p>' :
       `<p>输入内容后按回车添加，也可以试试这些提醒</p>
-       <div class="examples">${['10分钟后喝水','明天9点开会','每小时休息'].map(s =>
+       <div class="examples">${['10分钟后喝水','明天9点开会','每小时休息','会员还剩14天到期，提前1天提醒我'].map(s =>
          `<button data-act="example">${s}</button>`).join('')}</div>`}
     </div>`;
 }
@@ -166,14 +181,14 @@ function openRequest(request) {
     return;
   }
   if (request === 'settings') settingsDialog();
-  if (request === 'add') edit({category:draft().category, priority:draft().priority});
+  if (request === 'add') edit(draftDefaults());
   if (request.startsWith('edit:')) {
     const t = tasks.find(item => item.id === request.slice(5));
     if (t) edit(t);
   }
 }
 function saved(t) {
-  const {clearInput, isNew, input} = saving;
+  const {clearInput, isNew, input, aiError} = saving;
   saving = null;
   if (dialog === 'edit') closeDialog();
   if (clearInput && $('#entry').value === input) {
@@ -186,13 +201,15 @@ function saved(t) {
     if (view === 'completed' || !matches(t,view,Date.now())) view = 'all';
     search(false);
     navigation(Date.now());
-    toast(t.due == null ? '已添加待办' : '已设置提醒　' + when(t.due, Date.now()));
+    const confirmation = t.due == null ? '已添加待办' : '已设置提醒　' + when(t.due, Date.now());
+    toast(aiError ? aiError + '，已使用本地规则。' + confirmation : confirmation);
   } else toast('已保存');
 }
 
 function handleMainClick(b, id, t) {
   switch (b.dataset.act) {
     case 'view':
+      cancelSubmission();
       view = b.dataset.view;
       showDone = false;
       search(false);
@@ -200,6 +217,7 @@ function handleMainClick(b, id, t) {
       preview();
       break;
     case 'example':
+      cancelSubmission();
       $('#entry').value = b.textContent;
       delay = 0;
       preview();
@@ -219,7 +237,7 @@ function handleMainClick(b, id, t) {
       break;
     case 'add': case 'details':
       // Keep the original phrase so relative reminders start on submission.
-      edit({...draft(), title:$('#entry').value, due:null, repeat:'none'}, delay ? delay*60 : undefined, true);
+      edit({...draftDefaults(), title:$('#entry').value}, delay ? delay*60 : undefined, true);
       break;
     case 'timer':
       menu(b, `<button data-act="delay" data-minutes="0">不设倒计时</button>` +
@@ -228,13 +246,15 @@ function handleMainClick(b, id, t) {
          <button data-act="clock">${icon('calendar',16)}指定时间</button>`);
       break;
     case 'delay':
+      cancelSubmission();
       delay = Number(b.dataset.minutes);
       preview();
       $('#entry').focus();
       break;
-    case 'custom': edit(draft(), (delay || 15)*60, true); break;
-    case 'clock': {
-      const task = draft();
+    case 'custom': case 'clock': {
+      cancelSubmission();
+      const task = {...draftDefaults(), ...draft().task};
+      if (b.dataset.act === 'custom') return edit(task, (delay || 15)*60, true);
       task.due ??= (Math.ceil(Date.now()/60000) + 30)*60000;
       edit(task, undefined, true);
       break;

@@ -32,7 +32,7 @@
               </select>
             </label>
           </div>
-          <div class="editor-detected" hidden>
+          <div class="editor-detected" role="status" hidden>
             ${icon('clock', 17)}<span></span>
             <button type="button" name="manual">手动设置</button>
           </div>
@@ -58,7 +58,8 @@
             <div class="editor-repeat" hidden>
               <label>重复<select name="repeat"></select></label>
               <label hidden>每 <input type="number" name="interval" min="1" max="525600" aria-label="间隔分钟数"> 分钟</label>
-              <small hidden>周末的首次提醒顺延至周一</small>
+              <label hidden><input type="checkbox" name="skipHolidays">跳过法定节假日</label>
+              <small hidden>跳过休息日，调休补班日照常提醒</small>
             </div>
           </section>
           <footer>
@@ -93,6 +94,7 @@
     for (const [key, label] of Object.entries(repeats)) field.repeat.add(new Option(label, key));
     field.repeat.value = task.repeat || 'none';
     field.interval.value = task.intervalMinutes || 60;
+    field.skipHolidays.checked = !!task.skipHolidays;
 
     function setDuration(seconds) {
       field.hours.value = pad(Math.floor(seconds / 3600));
@@ -100,16 +102,18 @@
       field.seconds.value = pad(seconds % 60);
     }
     function refreshDetected() {
-      const quick = automatic && parseQuick(field.title.value);
-      detected.hidden = !quick || quick.due == null;
-      schedule.hidden = completed || !detected.hidden;
-      if (!detected.hidden) {
+      const {task:quick, status} = automatic ? previewDraft(field.title.value) : {};
+      detected.hidden = !status && quick?.due == null;
+      schedule.hidden = completed || (automatic && (!quick || quick.due != null));
+      field.manual.hidden = !schedule.hidden;
+      let text = status || '';
+      if (quick?.due != null) {
         const when = new Date(quick.due);
-        const repeat = quick.repeat === 'interval' ? `每 ${quick.intervalMinutes} 分钟` : repeats[quick.repeat];
-        const text = `提醒时间　${localDate(when)} ${localTime(when)}` + (quick.repeat === 'none' ? '' : ' · ' + repeat);
-        const label = detected.querySelector('span');
-        if (label.textContent !== text) label.textContent = text;
+        const reminder = `提醒时间　${localDate(when)} ${localTime(when)}`;
+        text = [status, reminder, taskView.repeat(quick)].filter(Boolean).join(' · ');
       }
+      const label = detected.querySelector('span');
+      if (label.textContent !== text) label.textContent = text;
     }
     function renderMode() {
       refreshDetected();
@@ -120,28 +124,32 @@
       schedule.querySelector('.editor-clock').hidden = mode !== 'clock';
       schedule.querySelector('.editor-repeat').hidden = mode === 'none';
       field.interval.parentElement.hidden = field.repeat.value !== 'interval';
+      field.skipHolidays.parentElement.hidden = !['daily', 'weekly'].includes(field.repeat.value);
       schedule.querySelector('.editor-repeat small').hidden = field.repeat.value !== 'weekdays';
     }
     function fail(control, message) {
       error.textContent = message;
       control.focus();
     }
-    function submit() {
-      // Relative phrases and timers start when saved, including after a long edit.
-      const quick = automatic && parseQuick(field.title.value);
-      const title = (quick ? quick.title : field.title.value).trim();
-      if (!title || [...title].length > 200) return fail(field.title, '请输入 1 到 200 字的待办标题');
+    function submit(reply) {
+      if (saving) return;
       if ([...field.notes.value].length > 10000) return fail(field.notes, '备注不能超过 10000 字');
       const category = field.category.value.trim();
       if (!category || [...category].length > 64) return fail(field.category, '请输入 1 到 64 字的清单名称');
+      if (automatic && !reply && requestAI(field.title.value, submit)) return refreshDetected();
+      // Relative phrases and timers start when saved, including after a long edit.
+      const quick = automatic && submittedTask(field.title.value, reply);
+      const title = (quick ? quick.title : field.title.value).trim();
+      if (!title || [...title].length > 200) return fail(field.title, '请输入 1 到 200 字的待办标题');
 
       let due = null;
       let repeat = mode === 'none' ? 'none' : field.repeat.value;
       let intervalMinutes = 60;
+      let skipHolidays = ['daily', 'weekly'].includes(repeat) && field.skipHolidays.checked;
       if (completed) {
-        ({due, repeat, intervalMinutes} = task);
+        ({due, repeat, intervalMinutes, skipHolidays} = task);
       } else if (quick && quick.due != null) {
-        ({due, repeat, intervalMinutes = 60} = quick);
+        ({due, repeat, intervalMinutes = 60, skipHolidays} = quick);
       } else if (mode === 'timer') {
         for (const control of [field.hours, field.minutes, field.seconds]) {
           if (!control.value || !control.validity.valid) {
@@ -170,7 +178,7 @@
         intervalMinutes = Number(field.interval.value);
       }
       onSave({...task, title, notes: field.notes.value, category, priority: Number(field.priority.value),
-        due, repeat, intervalMinutes});
+        due, repeat, intervalMinutes, skipHolidays}, reply?.error);
     }
 
     form.onsubmit = event => { event.preventDefault(); submit(); };
@@ -182,14 +190,19 @@
     };
     form.oninput = event => {
       error.textContent = '';
-      if (event.target === field.title && automatic) refreshDetected();
+      cancelSubmission();
+      if (!automatic) return;
+      if (event.target === field.title && event.isComposing) detected.hidden = true;
+      else refreshDetected();
     };
+    field.title.oncompositionend = refreshDetected;
     field.repeat.onchange = renderMode;
     form.onclick = event => {
       const button = event.target.closest('button');
       if (!button) return;
       if (button.name === 'cancel') return onCancel();
       if (button.dataset.mode || button.name === 'manual') {
+        cancelSubmission();
         automatic = false;
         mode = button.dataset.mode || 'none';
         renderMode();

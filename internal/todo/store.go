@@ -88,9 +88,18 @@ func (s *Store) finishLoad() (*Store, error) {
 	now := s.now()
 	resumed := make(map[int]storedTask)
 	for i, t := range s.data.Tasks {
-		if t.Dismissed && t.Completed == nil && t.Repeat != "none" {
+		if t.Completed != nil || t.Repeat == "none" {
+			continue
+		}
+		if t.Dismissed {
 			// A series at the end of the supported calendar has no next date.
 			if err := t.advance(now); err == nil {
+				resumed[i] = t
+			}
+		} else if sameTime(t.Due, t.Scheduled) {
+			// Apply calendar updates to scheduled occurrences, never to snoozes.
+			if err := t.alignReminderDate(now.Location()); err == nil && !sameTime(t.Due, t.Scheduled) {
+				t.Scheduled = t.Due
 				resumed[i] = t
 			}
 		}

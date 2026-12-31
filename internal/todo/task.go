@@ -16,6 +16,7 @@ type Task struct {
 	Priority        int    `json:"priority"`
 	Due             *int64 `json:"due"`
 	Repeat          string `json:"repeat"`
+	SkipHolidays    bool   `json:"skipHolidays,omitempty"`
 	IntervalMinutes int    `json:"intervalMinutes"`
 	Created         int64  `json:"created"`
 	Completed       *int64 `json:"completed"`
@@ -59,6 +60,9 @@ func (t *Task) validate() error {
 	}
 	if t.Repeat != "none" && t.Due == nil {
 		return errors.New("请先为重复待办设置提醒时间")
+	}
+	if t.Repeat != "daily" && t.Repeat != "weekly" {
+		t.SkipHolidays = false
 	}
 	if t.IntervalMinutes < 1 || t.IntervalMinutes > 525600 {
 		return errors.New("重复间隔应为 1 到 525600 分钟")

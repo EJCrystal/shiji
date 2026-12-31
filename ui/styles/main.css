@@ -101,9 +101,17 @@ h1 { font-size:clamp(25px,2.75vw,34px); line-height:1.4; font-weight:700; max-wi
 .pref input { accent-color:var(--brand); width:150px }
 .pref output { min-width:39px; color:var(--muted); font-size:13px; text-align:right }
 .pref .secondary { padding:6px 10px; font-size:13px }
-.switch { height:22px; width:39px; border-radius:12px; padding:3px; justify-content:flex-start; background:#bac5da }
+.switch { height:22px; width:39px; flex:none; border-radius:12px; padding:3px; justify-content:flex-start; background:#bac5da }
 .switch:before { content:''; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 3px #20376640 }
 .switch[aria-checked=true] { background:var(--brand); justify-content:flex-end }
+.ai-fields { display:grid; gap:12px; margin-top:14px; font-size:13px }
+.ai-fields label { display:grid; gap:5px }
+.ai-fields input[type=password] { width:100%; border-radius:8px; padding:10px; border:1px solid var(--line) }
+.ai-fields #ai-format { margin-top:-8px }
+.ai-fields .clear-key { display:flex; align-items:center; color:var(--muted); cursor:pointer }
+.ai-fields input[type=checkbox] { margin:0; accent-color:var(--brand) }
+.ai-fields [role=alert] { color:#b13243; overflow-wrap:anywhere }
+.ai-fields [role=alert]:empty { display:none }
 
 @media (max-height:650px) {
   .brand { height:64px }

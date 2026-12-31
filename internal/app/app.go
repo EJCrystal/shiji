@@ -16,6 +16,7 @@ import (
 )
 
 type app struct {
+	ai          aiParser
 	db          *todo.Store
 	now         func() time.Time
 	requests    <-chan string
@@ -52,6 +53,8 @@ func Run(action string) error {
 		icon:     filepath.Join(root, "shiji.png"),
 		mute:     os.Getenv("SHIJI_SILENT") == "1",
 	}
+	u.ai.load()
+	defer u.ai.cancel()
 	if err := atomicfile.Write(u.icon, ui.Icon()); err != nil {
 		return err
 	}
@@ -75,6 +78,13 @@ func Run(action string) error {
 }
 
 func (u *app) Tick() {
+	// Workers never touch WebKit. Deliver only the current draft on the GTK thread.
+	select {
+	case reply := <-u.ai.pending:
+		u.ai.cancel()
+		u.send(ui.Main, map[string]any{"aiReply": reply})
+	default:
+	}
 	select {
 	case action := <-u.requests:
 		u.launch(action)

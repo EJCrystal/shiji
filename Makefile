@@ -17,6 +17,7 @@ run: all
 test:
 	$(GO) test -race ./...
 	node tests/quick.cjs
+	node tests/ai.cjs
 	node tests/tasks.cjs
 
 vet:

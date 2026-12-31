@@ -15,6 +15,7 @@ assert.equal(when(now + 3600000, now), '明天 00:00:01');
 assert.equal(when(now + 3600000, now, false), '明天 00:00');
 assert.equal(when(now + 3 * 86400000 - 1000, now), '2027年1月3日 23:00');
 assert.equal(repeat({repeat:'interval', intervalMinutes:25}), '每 25 分钟');
+assert.equal(repeat({repeat:'weekly', skipHolidays:true}), '每周（节假日除外）');
 
 const defaults = {notes:'', priority:0, category:'个人', due:null, completed:null};
 const rows = [

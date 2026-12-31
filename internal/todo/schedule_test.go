@@ -11,10 +11,10 @@ import (
 func TestStoreFirstWeekday(t *testing.T) {
 	s := testStore(t)
 	loc := time.FixedZone("UTC+8", 8*3600)
-	friday := time.Date(2027, 1, 1, 23, 58, 0, 0, loc)
+	friday := time.Date(2027, 1, 8, 23, 58, 0, 0, loc)
 	s.now = func() time.Time { return friday }
 	saturday := friday.Add(5 * time.Minute).UnixMilli()
-	monday := time.Date(2027, 1, 4, 0, 3, 0, 0, loc).UnixMilli()
+	monday := time.Date(2027, 1, 11, 0, 3, 0, 0, loc).UnixMilli()
 	task := saveTask(t, s, Task{Title: "晨跑", Repeat: "weekdays", Due: &saturday})
 	if *task.Due != monday {
 		t.Fatal("weekend reminder did not shift to local Monday", task)
@@ -38,7 +38,7 @@ func TestStoreFirstWeekday(t *testing.T) {
 
 func TestStoreRecurringUndoAcrossRestart(t *testing.T) {
 	s := testStore(t)
-	now := time.Date(2027, 1, 1, 23, 55, 0, 0, time.UTC)
+	now := time.Date(2027, 1, 8, 23, 55, 0, 0, time.UTC)
 	s.now = func() time.Time { return now }
 	task := saveTask(t, s, Task{Title: "值班", Due: atMillis(now.UnixMilli()), Repeat: "weekdays", Category: "工作"})
 	if _, err := s.Snooze(task.ID, 30); err != nil {
@@ -57,7 +57,7 @@ func TestStoreRecurringUndoAcrossRestart(t *testing.T) {
 	}
 	all := s.Tasks()
 	if len(all) != 2 || all[0].Completed != nil || all[1].Completed == nil ||
-		*all[0].Due != time.Date(2027, 1, 4, 23, 55, 0, 0, time.UTC).UnixMilli() || all[0].Category != "工作" {
+		*all[0].Due != time.Date(2027, 1, 11, 23, 55, 0, 0, time.UTC).UnixMilli() || all[0].Category != "工作" {
 		t.Fatal(all)
 	}
 }
@@ -117,7 +117,7 @@ func TestStoreNewSeriesAfterRestore(t *testing.T) {
 
 func TestStoreDismissRecurring(t *testing.T) {
 	s := testStore(t)
-	now := time.Date(2027, 1, 1, 23, 55, 0, 0, time.UTC) // Friday
+	now := time.Date(2027, 1, 8, 23, 55, 0, 0, time.UTC) // Friday
 	s.now = func() time.Time { return now }
 	original := saveTask(t, s, Task{Title: "值班", Repeat: "weekdays", Due: atMillis(now.UnixMilli())})
 	if _, err := s.Snooze(original.ID, 30); err != nil {
@@ -125,7 +125,7 @@ func TestStoreDismissRecurring(t *testing.T) {
 	}
 	now = now.Add(30 * time.Minute)
 	next, err := s.Dismiss(original.ID)
-	monday := time.Date(2027, 1, 4, 23, 55, 0, 0, time.UTC).UnixMilli()
+	monday := time.Date(2027, 1, 11, 23, 55, 0, 0, time.UTC).UnixMilli()
 	if err != nil || next.ID != original.ID || next.Dismissed || next.Completed != nil || *next.Due != monday {
 		t.Fatal("dismissal should skip this occurrence and retain the original clock", next, err)
 	}
@@ -149,6 +149,98 @@ func TestStoreDismissRecurring(t *testing.T) {
 	tasks := reopenTestStore(t, s.path).Tasks()
 	if len(tasks) != 2 || !reflect.DeepEqual(tasks[0], successor) || !tasks[1].Dismissed || *tasks[1].Due != monday {
 		t.Fatal("restored occurrence reactivated a second series", tasks)
+	}
+}
+
+func TestStoreHolidaySchedules(t *testing.T) {
+	loc := time.FixedZone("UTC+8", 8*3600)
+	at := func(day int) int64 {
+		return time.Date(2027, 2, day, 6, 30, 0, 0, loc).UnixMilli()
+	}
+	// February 5–13 is a holiday. January 31 and February 14 are working Sundays.
+	for _, tc := range []struct {
+		repeat             string
+		skip               bool
+		start, first, next int
+	}{
+		{"weekdays", false, -2, -2, 0},
+		{"weekdays", false, 4, 4, 14},
+		{"weekdays", false, 5, 14, 15},
+		{"daily", false, 5, 5, 6},
+		{"daily", true, 4, 4, 14},
+		{"daily", true, 5, 14, 15},
+		{"daily", true, 19, 19, 20},
+		{"weekly", true, 5, 19, 26},
+		{"weekly", true, 1, 1, 15},
+	} {
+		s := testStore(t)
+		s.now = func() time.Time { return time.UnixMilli(at(tc.start)).In(loc) }
+		first := saveTask(t, s, Task{Title: "晨练", Repeat: tc.repeat, Due: atMillis(at(tc.start)), SkipHolidays: tc.skip})
+		if *first.Due != at(tc.first) {
+			t.Fatal("unexpected first date", tc, time.UnixMilli(*first.Due).In(loc))
+		}
+		next, err := s.Dismiss(first.ID)
+		if err != nil || *next.Due != at(tc.next) {
+			t.Fatal("unexpected date after dismissal", tc, next, err)
+		}
+	}
+}
+
+func TestStoreEditHolidayRule(t *testing.T) {
+	s := testStore(t)
+	start := time.Date(2026, 12, 31, 9, 0, 0, 0, time.UTC)
+	original := saveTask(t, s, Task{Title: "例会", Due: atMillis(start.UnixMilli()), Repeat: "daily"})
+	edit := original.copy()
+	edit.SkipHolidays = true
+	saveTask(t, s, edit)
+	// A stale text edit must keep the new rule even if the first date did not change.
+	edit = original.copy()
+	edit.Title = "晨会"
+	if task, err := s.SaveEdit(edit, &original); err != nil || !task.SkipHolidays {
+		t.Fatal(task, err)
+	}
+	s = reopenTestStore(t, s.path)
+	if _, err := s.Toggle(original.ID); err != nil {
+		t.Fatal(err)
+	}
+	next := s.Tasks()[0]
+	if !next.SkipHolidays || *next.Due != start.AddDate(0, 0, 4).UnixMilli() {
+		t.Fatal("holiday rule lost after completion", next)
+	}
+	if restored, err := s.Toggle(original.ID); err != nil || restored.SkipHolidays || restored.Repeat != "none" {
+		t.Fatal("restored occurrence inherited the series rule", restored, err)
+	}
+}
+
+func TestStoreUpgradeHolidaySchedule(t *testing.T) {
+	s := testStore(t)
+	jan1 := time.Date(2027, 1, 1, 9, 0, 0, 0, time.UTC)
+	for _, title := range []string{"已完成", "已延后", "正常"} {
+		saveTask(t, s, Task{Title: title, Due: atMillis(jan1.UnixMilli()), Repeat: "daily"})
+	}
+	// Simulate the old Monday–Friday rule, which included New Year's Day.
+	for i := range s.data.Tasks {
+		s.data.Tasks[i].Repeat = "weekdays"
+	}
+	s.data.Tasks[1].Due = atMillis(jan1.Add(5 * time.Minute).UnixMilli())
+	s.data.Tasks[2].Completed = atMillis(s.now().UnixMilli())
+	raw, err := json.Marshal(s.data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded := reopenTestStore(t, s.path)
+	updated := loaded.data.Tasks[0]
+	if *updated.Due != jan1.AddDate(0, 0, 3).UnixMilli() || *updated.Due != *updated.Scheduled ||
+		!reflect.DeepEqual(loaded.data.Tasks[1:], s.data.Tasks[1:]) {
+		t.Fatal("expected only the scheduled workday alarm to move", loaded.Tasks())
+	}
+	reopenTestStore(t, s.path)
+	backup, err := os.ReadFile(s.path + ".bak")
+	if err != nil || string(backup) != string(raw) {
+		t.Fatal("expected the original snapshot to remain backed up", err)
 	}
 }
 

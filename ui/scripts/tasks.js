@@ -33,10 +33,13 @@
     return (days ? days + '天 ' : '') + digits.map(pad).join(':');
   }
 
-  const repeat = t => ({
-    none: '', hourly: '每小时', daily: '每天', weekly: '每周', weekdays: '工作日',
-    interval: '每 ' + t.intervalMinutes + ' 分钟'
-  })[t.repeat] || '';
+  function repeat(t) {
+    const label = {
+      none: '', hourly: '每小时', daily: '每天', weekly: '每周', weekdays: '工作日',
+      interval: '每 ' + t.intervalMinutes + ' 分钟'
+    }[t.repeat] || '';
+    return t.skipHolidays ? label + '（节假日除外）' : label;
+  }
 
   const views = {
     all:       ['全部待办', 'list', () => true],

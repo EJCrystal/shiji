@@ -79,7 +79,7 @@ func (s *Store) SaveEdit(input Task, original *Task) (Task, error) {
 	return s.change(func(d *storeData) (Task, error) {
 		if t.ID == "" {
 			now := s.now()
-			if err := t.startOnWeekday(now.Location()); err != nil {
+			if err := t.alignReminderDate(now.Location()); err != nil {
 				return Task{}, err
 			}
 			return d.insert(t, now.UnixMilli(), t.Due)
@@ -92,6 +92,7 @@ func (s *Store) SaveEdit(input Task, original *Task) (Task, error) {
 		if original != nil {
 			if sameSchedule(t, *original) {
 				t.Due, t.Repeat, t.IntervalMinutes = old.Due, old.Repeat, old.IntervalMinutes
+				t.SkipHolidays = old.SkipHolidays
 			} else if !sameSchedule(old.Task, *original) || !sameTime(old.Completed, original.Completed) ||
 				old.Dismissed != original.Dismissed {
 				return Task{}, errors.New("编辑期间提醒或完成状态已变化，请重新打开待办后再修改提醒")
@@ -101,7 +102,7 @@ func (s *Store) SaveEdit(input Task, original *Task) (Task, error) {
 			if old.Completed != nil {
 				return Task{}, errors.New("请先恢复已完成的待办，再修改提醒")
 			}
-			if err := t.startOnWeekday(s.now().Location()); err != nil {
+			if err := t.alignReminderDate(s.now().Location()); err != nil {
 				return Task{}, err
 			}
 		}
