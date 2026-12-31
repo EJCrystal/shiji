@@ -4,6 +4,7 @@ package app
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -11,11 +12,18 @@ import (
 	"shiji/internal/desktop"
 	"shiji/internal/instance"
 	"shiji/internal/todo"
+	"shiji/internal/update"
 	"shiji/internal/xdg"
 	"shiji/ui"
 )
 
 type app struct {
+	version     string
+	executable  string
+	update      update.Result
+	updates     <-chan update.Result
+	installing  bool
+	restart     bool
 	ai          aiParser
 	db          *todo.Store
 	now         func() time.Time
@@ -32,7 +40,7 @@ type app struct {
 
 // Run handles a launch request on the locked main thread. Only the first
 // process opens the database and runs the desktop event loop.
-func Run(action string) error {
+func Run(action, version string) error {
 	base, err := xdg.DataHome()
 	if err != nil {
 		return err
@@ -48,11 +56,13 @@ func Run(action string) error {
 	defer inst.Close()
 
 	u := &app{
+		version:  version,
 		now:      time.Now,
 		requests: inst.Requests(),
 		icon:     filepath.Join(root, "shiji.png"),
 		mute:     os.Getenv("SHIJI_SILENT") == "1",
 	}
+	u.executable, _ = os.Executable()
 	u.ai.load()
 	defer u.ai.cancel()
 	if err := atomicfile.Write(u.icon, ui.Icon()); err != nil {
@@ -74,11 +84,26 @@ func Run(action string) error {
 	u.launch(action)
 	u.broadcast()
 	desktop.Run()
+	if u.restart {
+		if err := inst.Close(); err != nil {
+			return err
+		}
+		return exec.Command(u.executable).Start()
+	}
 	return nil
 }
 
 func (u *app) Tick() {
-	// Workers never touch WebKit. Deliver only the current draft on the GTK thread.
+	// Deliver network results to WebKit only on the GTK thread.
+	select {
+	case result := <-u.updates:
+		if !result.Busy {
+			u.updates = nil
+			u.installing = false
+		}
+		u.showUpdate(result)
+	default:
+	}
 	select {
 	case reply := <-u.ai.pending:
 		u.ai.cancel()

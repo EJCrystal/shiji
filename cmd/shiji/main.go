@@ -36,5 +36,5 @@ func run(args []string) error {
 			return fmt.Errorf("未知参数 %s", args[0])
 		}
 	}
-	return app.Run(action)
+	return app.Run(action, version)
 }

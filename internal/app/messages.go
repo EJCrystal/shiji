@@ -63,12 +63,20 @@ func (u *app) handle(k int, m message) error {
 		u.ready[k] = true
 		if k == ui.Main {
 			u.ai.cancel()
-			u.send(k, map[string]any{"aiConfig": u.ai.public(), "notice": u.ai.loadWarning})
+			u.send(k, map[string]any{
+				"aiConfig": u.ai.public(), "notice": u.ai.loadWarning,
+				"version": u.version, "update": u.update,
+			})
 		}
 		u.broadcast()
 		if k == ui.Main && u.nextAction != "" {
 			u.send(ui.Main, map[string]string{"open": u.nextAction})
 			u.nextAction = ""
+		}
+		return nil
+	case "checkUpdate", "installUpdate", "openRelease", "restart":
+		if k == ui.Main {
+			return u.handleUpdate(m.Action)
 		}
 		return nil
 	case "saveAI", "parseAI", "cancelAI":

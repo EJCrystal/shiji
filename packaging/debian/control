@@ -7,7 +7,7 @@ Homepage: https://github.com/EJCrystal/shiji
 Package: shiji
 Architecture: any
 Depends: ${shlibs:Depends}
-Recommends: fonts-noto-cjk, gnome-session-canberra | pulseaudio-utils, sound-theme-freedesktop
+Recommends: fonts-noto-cjk, gnome-session-canberra | pulseaudio-utils, sound-theme-freedesktop, pkexec
 Description: Desktop to-do list with countdown reminders
  Shiji supports Chinese time expressions, recurring reminders and a floating
  task list. Tasks and settings are stored locally.

@@ -105,6 +105,11 @@ func (u *app) Action(which string) {
 			u.notice(ui.Main, err.Error())
 		}
 	case "quit":
+		if u.installing {
+			u.showMain("settings")
+			u.notice(ui.Main, "正在更新，请稍后再退出")
+			return
+		}
 		desktop.Quit()
 	}
 }

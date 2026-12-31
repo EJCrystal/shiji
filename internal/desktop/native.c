@@ -22,6 +22,7 @@ extern int gtk_init_check(int *,char ***);
 extern void gtk_main(void),gtk_main_quit(void);
 extern Ptr gtk_window_new(int),gtk_message_dialog_new(Ptr,int,int,int,const char *,...);
 extern int gtk_dialog_run(Ptr);
+extern int gtk_show_uri_on_window(Ptr,const char *,unsigned int,Ptr);
 extern int gtk_window_set_default_icon_from_file(const char *,Ptr);
 extern void gtk_window_set_title(Ptr,const char *),gtk_window_set_decorated(Ptr,int),
     gtk_window_set_default_size(Ptr,int,int),gtk_window_set_position(Ptr,int),
@@ -115,6 +116,9 @@ void desktop_run(void){
     free(iconfile);
 }
 void desktop_quit(void){gtk_main_quit();}
+int desktop_open_url(const char *url){
+    return gtk_show_uri_on_window(wins[0],url,0,NULL);
+}
 void window_create(int k,const char *html){
     if(wins[k]) {webkit_web_view_load_html(views[k],html,NULL);return;}
     Ptr w=wins[k]=gtk_window_new(0);

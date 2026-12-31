@@ -100,7 +100,10 @@ h1 { font-size:clamp(25px,2.75vw,34px); line-height:1.4; font-weight:700; max-wi
 .pref button, .pref input { margin-left:auto }
 .pref input { accent-color:var(--brand); width:150px }
 .pref output { min-width:39px; color:var(--muted); font-size:13px; text-align:right }
-.pref .secondary { padding:6px 10px; font-size:13px }
+.pref .secondary, .pref .primary { padding:6px 10px; font-size:13px }
+.version { gap:8px }
+.version > div { margin-right:auto; overflow-wrap:anywhere }
+.version button { margin-left:0 }
 .switch { height:22px; width:39px; flex:none; border-radius:12px; padding:3px; justify-content:flex-start; background:#bac5da }
 .switch:before { content:''; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 3px #20376640 }
 .switch[aria-checked=true] { background:var(--brand); justify-content:flex-end }

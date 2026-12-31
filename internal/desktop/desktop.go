@@ -70,6 +70,15 @@ func Error(message string) {
 	withCString(message, func(p *C.char) { C.desktop_error(p) })
 }
 
+func OpenURL(url string) error {
+	var ok C.int
+	withCString(url, func(p *C.char) { ok = C.desktop_open_url(p) })
+	if ok == 0 {
+		return errors.New("无法打开下载页，请检查默认浏览器设置")
+	}
+	return nil
+}
+
 func InitTray(icon string) {
 	withCString(icon, func(p *C.char) { C.tray_init(p) })
 }

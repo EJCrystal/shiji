@@ -18,6 +18,12 @@ sudo apt install ./shiji-linux-amd64.deb
 
 安装后，从应用菜单搜索「时记」或运行 `shiji`。右键点击应用图标可以新建待办。升级前请从托盘退出时记，再安装新版。卸载可运行 `sudo apt remove shiji`，个人待办仍保存在用户目录中。
 
+### 在应用内更新
+
+打开「设置」查看当前运行的版本，点击「检查更新」查询 GitHub 上的最新正式版。发现新版后，点击「立即更新」，时记会下载对应的更新包并核对 GitHub 提供的 SHA-256 校验值。更新完成后点击「重启时记」切换到新版。
+
+Ubuntu x86-64 安装版会通过系统授权窗口调用 APT 升级。免安装版会替换原目录中的可执行文件，需要该目录的写入权限。也可点击「发布页」手动下载。
+
 ### 免安装运行
 
 解压 `shiji-linux-amd64.tar.gz`，进入 `shiji` 目录，运行 `./shiji`。界面资源已嵌入可执行文件。若缺少运行库或中文字体，可在 Ubuntu 上运行以下命令。
@@ -116,6 +122,7 @@ sudo apt install gnome-session-canberra pulseaudio-utils sound-theme-freedesktop
 | `internal/ai` | AI 解析请求、标题脱敏和返回结果校验 |
 | `internal/app` | 启动流程、窗口状态、消息分发和到期提醒 |
 | `internal/todo` | 任务校验、重复计划、增删改查、设置和 JSON 备份恢复 |
+| `internal/update` | GitHub 正式版检查、更新包校验和安装 |
 | `internal/workcalendar` | 提醒调度和输入预览共用的放假、补班日历 |
 | `internal/desktop` | GTK、WebKitGTK、托盘、系统通知和声音，集中管理 CGO 调用 |
 | `internal/instance` | 单实例锁和 Unix 套接字请求转发 |

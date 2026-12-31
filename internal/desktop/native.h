@@ -7,6 +7,7 @@ int desktop_init(const char *icon);
 void desktop_run(void);
 void desktop_quit(void);
 void desktop_error(const char *message);
+int desktop_open_url(const char *url);
 void desktop_recovered(void);
 void window_create(int k,const char *html);
 void window_show(int k);

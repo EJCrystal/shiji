@@ -119,6 +119,11 @@ function keyboard(e) {
 }
 
 window.receive = message => {
+  if (message.version) appVersion = message.version;
+  if (message.update) {
+    updateInfo = message.update;
+    if (dialog === 'settings') updateSettings();
+  }
   if (message.aiConfig) {
     cancelSubmission();
     aiConfig = message.aiConfig;

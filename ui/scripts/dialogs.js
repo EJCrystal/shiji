@@ -46,6 +46,8 @@ function edit(task, seconds, fromEntry = false) {
   refreshEditor = openEditor({task, categories, countdownSeconds:seconds, onCancel:closeDialog,
     onSave: (result, aiError) => save(result, fromEntry, task.id ? task : undefined, aiError)});
 }
+let appVersion = '', updateInfo = {};
+
 function settingsDialog() {
   const toggles = [
     ['notify','系统通知','到时弹窗始终开启'],
@@ -55,7 +57,14 @@ function settingsDialog() {
     ['pinned','悬浮窗置顶','在其他窗口上方显示']
   ];
   modal('settings','设置',
-    `<div class="pref"><div>AI 解析<small id="ai-status"></small></div>
+    `<div class="pref version">
+       <div><span id="app-version"></span><small id="update-status" role="status"></small></div>
+       <button type="button" class="secondary" id="check-update">检查更新</button>
+       <button type="button" class="secondary" id="open-release" hidden>发布页</button>
+       <button type="button" class="primary" id="install-update" hidden>立即更新</button>
+       <button type="button" class="primary" id="restart" hidden>重启时记</button>
+     </div>
+     <div class="pref"><div>AI 解析<small id="ai-status"></small></div>
      <button type="button" class="secondary" id="configure-ai">配置 AI</button></div>` +
     toggles.map(([key,title,desc]) => `<div class="pref">
       <div>${title}<small>${desc}</small></div>
@@ -64,11 +73,22 @@ function settingsDialog() {
      <div class="pref"><div>应用菜单<small>在系统应用列表中搜索「时记」</small></div>
      <button type="button" class="secondary" data-act="install">添加快捷方式</button></div>`);
   updateSettings();
+  $('#check-update').onclick = () => post('checkUpdate');
+  $('#open-release').onclick = () => post('openRelease');
+  $('#install-update').onclick = () => post('installUpdate');
+  $('#restart').onclick = () => post('restart');
   $('#configure-ai').onclick = aiSettingsDialog;
   $('#opacity').oninput = e => $('.pref output').value = e.target.value + '%';
   $('#opacity').onchange = e => prefs({opacity:Number(e.target.value)});
 }
 function updateSettings() {
+  $('#app-version').textContent = '当前版本 ' + appVersion;
+  $('#update-status').textContent = updateInfo.message || '从 GitHub 获取最新正式版信息';
+  $('#check-update').disabled = !appVersion || updateInfo.busy;
+  $('#check-update').hidden = updateInfo.restart;
+  $('#open-release').hidden = !updateInfo.tag;
+  $('#install-update').hidden = !updateInfo.canInstall;
+  $('#restart').hidden = !updateInfo.restart;
   $('#ai-status').textContent = aiConfig.enabled ? '添加时优先使用 AI，输入时仅本地预览' : '使用本地规则';
   const flags = {notify:true, sound:true, pinned:true, ...settings};
   for (const b of layer.querySelectorAll('[data-key]')) {
