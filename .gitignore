@@ -1,0 +1,6 @@
+/shiji
+/dist/
+*.log
+.DS_Store
+.idea/
+.vscode/

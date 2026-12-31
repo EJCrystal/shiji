@@ -1,0 +1,35 @@
+(() => {
+  'use strict';
+  const paths = {
+    settings:'<path d="m9 4 .7-2h4.6l.7 2 2.3 1.4 2.2-.4 2.3 4-1.5 1.6v2.8l1.5 1.6-2.3 4-2.2-.4L15 20l-.7 2H9.7L9 20l-2.3-1.4-2.2.4-2.3-4 1.5-1.6v-2.8L2.2 9l2.3-4 2.2.4Z"/><circle cx="12" cy="12" r="3.4"/>',
+    list:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h.1M7 15h.1M11 9h6m-6 6h6"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2"/>',
+    flag:'<path d="M5 21V4c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>',
+    circleCheck:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    widget:'<rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/>',
+    power:'<path d="M12 3v9M6 6a9 9 0 1 0 12 0"/>',
+    sort:'<path d="M3 6h11M3 11h8M3 16h5M17 5v15m-4-4 4 4 4-4"/>',
+    repeat:'<path d="M3 11V9a3 3 0 0 1 3-3h13l-3-3m3 3-3 3m5 4v2a3 3 0 0 1-3 3H5l3 3m-3-3 3-3"/>',
+    timer:'<circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m6 2 2-2m-8 8 3-4"/>',
+    enter:'<path d="M20 5v10H4m5-5-5 5 5 5"/>',
+    expand:'<path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5"/>',
+    sliders:'<path d="M4 7h3m5 0h8M4 17h8m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    check:'<path d="m5 12 4 4L19 6"/>',
+    clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+    bell:'<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 8h18c0-1-3-1-3-8ZM10 21h4"/>',
+    search:'<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/>',
+    close:'<path d="m6 6 12 12M18 6 6 18"/>',
+    minimize:'<path d="M5 12h14"/>',
+    maximize:'<rect x="5" y="5" width="14" height="14" rx="1"/>',
+    edit:'<path d="m4 16-.8 4.8L8 20l10.8-10.8-4-4L4 16Z"/><path d="m13.4 6.6 4 4"/>',
+    trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    chevron:'<path d="m9 6 6 6-6 6"/>',
+    pin:'<path d="m15 4 5 5-3 1-4 4 1 3-2 2-2-4-4-2 2-2 3 1 4-4 1-3Z"/><path d="m5 19-2 2"/>',
+    sun:'<circle cx="12" cy="12" r="3.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/>',
+    drag:'<path d="M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01"/>',
+  };
+  window.icon = (name, size = 18) => `<svg class="icon icon-${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.info}</svg>`;
+})();
