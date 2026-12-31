@@ -1,0 +1,42 @@
+.logo { display:block; width:32px; height:32px; background:url(APPICON) center/contain no-repeat; flex:none }
+
+.dot { width:9px; height:9px; border-radius:50%; flex:none }
+
+.landscape { background:#e3eeff url(LANDSCAPE) center/100% 100% no-repeat }
+
+.row { display:flex; gap:10px; align-items:center; height:75px; padding:0 9px; position:relative }
+.row:after { content:""; height:1px; position:absolute; bottom:0; left:9px; right:9px; background:var(--line) }
+.row:hover { background:#f8faff; border-radius:9px }
+.check { width:20px; height:20px; flex:none; border:1.6px solid #9baac3; border-radius:50%; color:transparent; margin-right:3px }
+.check:hover { background:var(--soft); border-color:var(--brand); color:var(--brand) }
+.done .check { background:#8194c5; border-color:#8194c5; color:white }
+.check .icon { stroke-width:2.5 }
+.body { flex:1; min-width:0; align-items:stretch; text-align:left; flex-direction:column; gap:5px; height:100% }
+.name { font-size:15px; font-weight:500; display:block }
+.done .name { text-decoration:line-through; color:var(--muted) }
+
+time { font:500 16px/1.4 "DejaVu Sans Mono", monospace; font-variant-numeric:tabular-nums; color:var(--brand); white-space:nowrap; letter-spacing:-.4px }
+time.late { color:#cf4551; font:500 13px/1.4 Ubuntu, "Noto Sans CJK SC", sans-serif; letter-spacing:0 }
+time.soon { color:#c16b0a }
+.row .icon-btn { height:28px; width:28px; color:#7d8ba5 }
+.row [data-act=priority] { margin-left:8px }
+.row [data-priority="2"] { color:#ec5964 }
+.row [data-priority="1"] { color:#e4a039 }
+.row :is([data-priority="2"],[data-priority="1"]) .icon { fill:currentColor }
+.row .icon-btn:hover { color:var(--brand) }
+
+.empty { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:clamp(12px,5vh,55px) 0 12px; gap:8px; color:var(--muted); font-size:13px; text-align:center }
+.empty strong { margin-top:4px; font-size:17px; color:var(--ink); font-weight:500 }
+.empty button { padding:6px 10px; color:#405cc6; background:#f1f5ff; font-size:12px }
+.empty button:hover { background:#e4ebff }
+
+.menu, .modal {
+  background:white; border:1px solid #dce3f2;
+  box-shadow:0 10px 38px #1a326221, 0 2px 7px #2037660d;
+}
+.menu { position:fixed; z-index:3; padding:5px; width:166px; border-radius:11px; max-height:calc(100vh - 12px); overflow:auto }
+.menu button { display:flex; width:100%; justify-content:flex-start; padding:8px 11px; font-size:13px; gap:10px }
+.menu button:hover, .menu button:focus-visible { background:var(--soft); color:var(--brand) }
+.menu [data-act=order] { justify-content:space-between }
+.menu .danger { color:var(--red) }
+.menu .danger:hover { background:#fff1f2; color:#bc3543 }

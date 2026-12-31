@@ -1,4 +1,4 @@
-package main
+package xdg
 
 import (
 	"os"
@@ -44,13 +44,13 @@ func TestAutostart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if autostartEnabled() {
+	if AutostartEnabled() {
 		t.Fatal("enabled by default")
 	}
-	if err := setAutostart(true); err != nil {
+	if err := SetAutostart(true); err != nil {
 		t.Fatal(err)
 	}
-	if !autostartEnabled() {
+	if !AutostartEnabled() {
 		t.Fatal("not enabled")
 	}
 	entry := checkDesktop(t, path, "X-GNOME-Autostart-enabled=true", "Exec="+desktopExec(exe)+" --background")
@@ -58,15 +58,15 @@ func TestAutostart(t *testing.T) {
 		if err := os.WriteFile(path, []byte(disabled), 0600); err != nil {
 			t.Fatal(err)
 		}
-		if autostartEnabled() {
+		if AutostartEnabled() {
 			t.Fatal("ignored external disable")
 		}
 	}
 	for _, state := range []bool{true, false, false} {
-		if err := setAutostart(state); err != nil {
+		if err := SetAutostart(state); err != nil {
 			t.Fatal(err)
 		}
-		if autostartEnabled() != state {
+		if AutostartEnabled() != state {
 			t.Fatalf("expected enabled=%t", state)
 		}
 	}
@@ -82,17 +82,17 @@ func TestLauncher(t *testing.T) {
 		t.Fatal(err)
 	}
 	icon := filepath.Join(os.Getenv("HOME"), "图 标%\\.png")
-	if err := installLauncher(icon); err != nil {
+	if err := InstallLauncher(icon); err != nil {
 		t.Fatal(err)
 	}
 	checkDesktop(t, path, "StartupWMClass=shiji", "Exec="+desktopExec(exe),
 		"Actions=Add;", "[Desktop Action Add]", "Exec="+desktopExec(exe)+" --add",
 		"Icon="+os.Getenv("HOME")+"/图 标%\\\\.png")
-	if autostartEnabled() {
+	if AutostartEnabled() {
 		t.Fatal("launcher enabled autostart")
 	}
 	t.Setenv("XDG_DATA_HOME", "")
-	if err := installLauncher("icon.png"); err != nil {
+	if err := InstallLauncher("icon.png"); err != nil {
 		t.Fatal(err)
 	}
 	absolute, err := filepath.Abs("icon.png")

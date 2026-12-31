@@ -1,0 +1,18 @@
+/* Reserve the action area even for the longest titles and notes. */
+.alarm header {
+  display:flex; align-items:center; flex:none; height:49px; padding:0 12px 0 20px; gap:8px;
+  background:#edf2ff; color:#3d57c7; font-size:14px; font-weight:600;
+}
+.alarm header small { margin-left:auto; font-weight:400 }
+.alarm .detail { flex:1; padding:0 20px; margin:13px 0 4px; overflow-y:auto; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text }
+.alarm h2 { font-size:20px; line-height:1.4 }
+.alarm .meta { font-size:13px; margin-top:5px }
+.alarm .meta .truncate { max-width:50% }
+.alarm p { margin-top:8px; color:#4c5b77; font-size:13px; white-space:pre-wrap }
+.snoozes { display:flex; align-items:center; gap:8px; padding:7px 20px 12px; font-size:13px; color:var(--muted) }
+.snoozes button { background:var(--soft); color:#3e57c4; padding:6px 0; flex:1 }
+.snoozes button:first-child { margin-left:6px }
+.snoozes button:hover { background:#dce6ff }
+.alarm footer { flex:none; padding:0 20px 17px }
+.alarm footer .primary { flex:1 }
+.alarm footer .secondary { flex:0 0 38% }

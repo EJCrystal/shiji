@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=时记
+Comment=待办清单与倒计时提醒
+Keywords=Shiji;待办;倒计时;提醒;
+Exec=/usr/bin/shiji
+Icon=shiji
+Terminal=false
+Categories=Utility;
+StartupWMClass=shiji
+Actions=Add;
+
+[Desktop Action Add]
+Name=新建待办
+Exec=/usr/bin/shiji --add

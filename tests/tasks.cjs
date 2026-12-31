@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-require('../ui/tasks.js');
+require('../ui/scripts/tasks.js');
 
 const {countdown, when, repeat, select} = taskView;
 const now = new Date(2026, 11, 31, 23, 0, 1).getTime();

@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-require('../ui/quick.js');
+require('../ui/scripts/quick.js');
 
 const at = (day, hour, minute = 0, second = 0) => new Date(2026, 11, day, hour, minute, second).getTime();
 const now = at(30, 13, 2, 9) + 625; // Wednesday, local time

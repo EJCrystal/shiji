@@ -4,7 +4,7 @@
  * GDK_BACKEND=x11 GIO_USE_VFS=local dbus-run-session -- xvfb-run -a tests/tray-test
  */
 #include <assert.h>
-#include "../tray.c"
+#include "../internal/desktop/tray.c"
 
 extern void gtk_init(int *, char ***);
 extern void *gtk_container_get_children(void *);

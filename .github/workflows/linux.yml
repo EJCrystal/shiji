@@ -1,0 +1,93 @@
+name: Linux packages
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Check version
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match VERSION (v$version)"
+            exit 1
+          fi
+      - name: Install desktop and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential dpkg-dev desktop-file-utils libgtk-3-0t64 libwebkit2gtk-4.1-0 \
+            libayatana-appindicator3-1 libnotify4 fonts-noto-cjk python3-gi python3-xlib \
+            gir1.2-atspi-2.0 at-spi2-core xvfb xauth dbus-daemon xclip
+      - name: Test and build
+        run: make PYTHON=/usr/bin/python3 vet test test-desktop package test-package
+      - name: Test installation and removal
+        run: |
+          sudo apt-get install -y --no-install-recommends ./dist/shiji_*_amd64.deb
+          test "$(/usr/bin/shiji --version)" = "时记 $(cat VERSION)"
+          sudo apt-get remove -y shiji
+          test ! -e /usr/bin/shiji
+      - name: Prepare downloads
+        run: |
+          cd dist
+          mv "shiji_$(cat ../VERSION)_amd64.deb" shiji-linux-amd64.deb
+          sha256sum shiji-linux-amd64.deb shiji-linux-amd64.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shiji-linux-amd64
+          path: |
+            dist/shiji-linux-amd64.deb
+            dist/shiji-linux-amd64.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shiji-linux-amd64
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "时记 $GITHUB_REF_NAME" --notes-file - \
+            shiji-linux-amd64.deb shiji-linux-amd64.tar.gz SHA256SUMS <<'NOTES'
+          ## 安装时记
+
+          Ubuntu 24.04 或 26.04 的 x86-64 桌面用户请下载 `shiji-linux-amd64.deb`，在下载目录运行以下命令。
+
+          ```bash
+          sudo apt install ./shiji-linux-amd64.deb
+          ```
+
+          安装后在应用菜单中搜索「时记」。也可选择免安装压缩包 `shiji-linux-amd64.tar.gz`，解压后运行 `./shiji/shiji`。
+
+          下载两份文件和 `SHA256SUMS` 后，可用 `sha256sum --check SHA256SUMS` 校验。
+          NOTES

@@ -1,4 +1,5 @@
-package main
+// Package xdg handles Linux data paths, application launchers and autostart.
+package xdg
 
 import (
 	"errors"
@@ -7,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"shiji/internal/atomicfile"
 )
 
 func desktopValue(value string) string {
@@ -28,17 +31,7 @@ func writeDesktop(path, entry string) error {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".shiji-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, writeErr := f.WriteString(entry)
-	closeErr := f.Close()
-	if err := errors.Join(writeErr, closeErr); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
+	return atomicfile.Write(path, []byte(entry))
 }
 
 func autostartFile() (string, error) {
@@ -49,7 +42,7 @@ func autostartFile() (string, error) {
 	return filepath.Join(dir, "autostart", "shiji.desktop"), nil
 }
 
-func setAutostart(enabled bool) error {
+func SetAutostart(enabled bool) error {
 	path, err := autostartFile()
 	if err != nil {
 		return err
@@ -74,7 +67,7 @@ X-GNOME-Autostart-enabled=true
 `, desktopExec(exe)))
 }
 
-func autostartEnabled() bool {
+func AutostartEnabled() bool {
 	path, err := autostartFile()
 	if err != nil {
 		return false
@@ -110,14 +103,22 @@ func autostartEnabled() bool {
 	return hasExec
 }
 
-func installLauncher(iconPath string) error {
-	dir := os.Getenv("XDG_DATA_HOME")
-	if !filepath.IsAbs(dir) {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return err
-		}
-		dir = filepath.Join(home, ".local", "share")
+// DataHome resolves the per-user application data directory.
+func DataHome() (string, error) {
+	if base := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(base) {
+		return base, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".local", "share"), nil
+}
+
+func InstallLauncher(iconPath string) error {
+	dir, err := DataHome()
+	if err != nil {
+		return err
 	}
 	if iconPath == "" {
 		return errors.New("未指定时记图标")
